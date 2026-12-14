@@ -58,7 +58,8 @@ test_that("one-factor CFA on iris converges", {
     g ~~ g
     sl ~~ sl;  pl ~~ pl;  pw ~~ pw
   "
-  res <- fastsem_fit(syntax, df)
+  # A Heywood case (lavaan: Var(pl) = -0.026 and the same warning).
+  expect_warning(res <- fastsem_fit(syntax, df), "negative variance.*pl")
 
   expect_true(all(is.finite(res$estimates)))
   # All loadings should be positive (positively-correlated iris variables)
@@ -120,4 +121,16 @@ test_that("fastsem_sem_vars extracts manifest variable names", {
   expect_true(all(c("y1", "y2", "y3") %in% vars))
   expect_false("y4" %in% vars)
   expect_false("id" %in% vars)
+})
+
+test_that("fastsem_fit() warns on a negative variance estimate (Heywood case)", {
+  skip_if_not(isTRUE(fastsemR:::.fastsem_env$loaded))
+  skip_if_not_installed("MASS")
+  # r12 = r13 = .8, r23 = .5: lambda1^2 = .8 * .8 / .5 = 1.28 > 1, so the
+  # residual variance of y1 is about -0.28 at the ML solution.
+  R <- matrix(c(1, .8, .8, .8, 1, .5, .8, .5, 1), 3)
+  d <- as.data.frame(MASS::mvrnorm(500, rep(0, 3), R, empirical = TRUE))
+  names(d) <- c("y1", "y2", "y3")
+  syn <- "f =~ y1 + y2 + y3\nf ~~ 1*f\ny1 ~~ y1\ny2 ~~ y2\ny3 ~~ y3"
+  expect_warning(fastsem_fit(syn, d), "negative variance.*y1")
 })

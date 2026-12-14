@@ -18,7 +18,11 @@ run_fastsem(
 \code{ftol}, \code{tryHard}, \code{quadrature}); see \emph{Model directives} in \code{\link[=fastsem_fit]{fastsem_fit()}}.}
 
 \item{check}{What to do when the self-check fails: \code{"warn"} (default),
-\code{"error"} or \code{"off"}.  Defaults to \code{getOption("fastsemR.check", "warn")}.}
+\code{"error"} or \code{"off"}.  Defaults to \code{getOption("fastsemR.check", "warn")}.
+For OpenMx models \code{"off"} also skips OpenMx's own evaluation at the
+estimates (the source of the check), so \code{output} carries the engine's
+-2lnL; use it when that single evaluation is slow (large RAM models with
+definition variables).}
 
 \item{engine}{Deprecated and ignored.}
 }

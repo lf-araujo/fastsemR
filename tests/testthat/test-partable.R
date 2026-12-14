@@ -79,7 +79,7 @@ test_that("validation rejects what fastsem cannot express", {
     OpenMx::mxPath(v, arrows = 2, values = 1), OpenMx::mxPath("one", v),
     OpenMx::mxData(hs[, c(v, "ageyr")], type = "raw"))
   m <- base(); m$S$labels["x1", "x1"] <- "data.ageyr"; m$S$free["x1", "x1"] <- FALSE
-  expect_error(fastsemR:::.ptab_from_mx(m), "paths and loadings \\(A\\) only")
+  expect_error(fastsemR:::.ptab_from_mx(m), "and means \\(M\\) only")
   m <- base(); m$A$labels["x2", "x1"] <- "data.ageyr"
   expect_error(fastsemR:::.ptab_from_mx(m), "from latent variables only")
   m <- base(); m$A$labels["x1", "g"] <- "alg[1,1]"
@@ -138,4 +138,35 @@ test_that("ordinal GPU choice: device default unless options(fastsemR.ordinal_gp
   expect_false(fastsemR:::.ordinal_gpu_choice(pt))   # → `ordinalgpu: off`
   pt$mat <- "A"
   expect_null(fastsemR:::.ordinal_gpu_choice(pt))    # continuous: never
+})
+
+test_that("a definition variable on a latent mean (umxPath(defn =)) matches OpenMx", {
+  skip_if_no_bridge_engine(); skip_if_not_installed("OpenMx")
+  set.seed(11); n <- 1500
+  x <- rnorm(n); f <- .6 * x + rnorm(n)
+  d <- data.frame(y1 = .5 + f + rnorm(n, sd = .6), y2 = -.3 + .8 * f + rnorm(n, sd = .6),
+                  y3 = 1 + .7 * f + rnorm(n, sd = .6), x = x)
+  v <- c("y1", "y2", "y3")
+  m <- OpenMx::mxModel("dvm", type = "RAM", manifestVars = v, latentVars = c("f", "def_x"),
+    OpenMx::mxPath("f", v, free = c(FALSE, TRUE, TRUE), values = c(1, .5, .5)),
+    OpenMx::mxPath("f", arrows = 2, values = 1),
+    OpenMx::mxPath(v, arrows = 2, values = .5),
+    OpenMx::mxPath("one", v),
+    OpenMx::mxPath("one", "def_x", free = FALSE, labels = "data.x"),
+    OpenMx::mxPath("def_x", "f", labels = "b_x"),
+    OpenMx::mxData(d, type = "raw"))
+  ref <- OpenMx::mxRun(m, silent = TRUE)
+  fit <- run_fastsem(m)
+  expect_equal(unname(coef(fit)["b_x"]), unname(coef(ref)["b_x"]), tolerance = 1e-3)
+  expect_equal(fit$output$Minus2LogLikelihood, ref$output$Minus2LogLikelihood, tolerance = 1e-4)
+})
+
+test_that("a negative variance estimate is reported as an improper solution", {
+  pt <- data.frame(group = c(1L, 1L, 2L), mat = "S", row = c("f", "y1", "f"),
+                   col = c("f", "y1", "f"), free = TRUE, plabel = c("p1", "p2", "p3"),
+                   stringsAsFactors = FALSE)
+  attr(pt, "latent") <- list("f", "f")
+  expect_warning(fastsemR:::.warn_negative_variances(pt, c(p1 = -0.003, p2 = 1, p3 = 0.5)),
+                 "latent f = -0.003 \\(group 1\\).*improper")
+  expect_silent(fastsemR:::.warn_negative_variances(pt, c(p1 = 0.2, p2 = 1, p3 = 0.5)))
 })

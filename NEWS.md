@@ -1,3 +1,34 @@
+# fastsemR 0.5.12
+
+* `fastsem_ctssm()` fits continuous-time state-space models (Kalman filter,
+  exact transition `expm(D·Δt)` over each person's real time gaps,
+  stationary states from the Lyapunov equation, per-group cells, `chol:`
+  blocks for PSD covariances, exact gradient).  See `?fastsem_ctssm`.
+* Definition variables on means: an OpenMx `data.x` label in the M matrix
+  (`umxPath(defn = "x")`) is accepted by `run_fastsem()`, and `v ~ data.x*1`
+  works in lavaan syntax (`fastsem_fit()`), where it used to be read as a free
+  intercept labelled `data.x`.  Matches OpenMx.
+* Negative variance estimates (improper solutions) now give a warning from
+  `run_fastsem()` (whatever `check` is) and `fastsem_fit()`, as lavaan does.
+* `run_fastsem(check = "off")` on an OpenMx model skips OpenMx's own
+  evaluation at the estimates, which can take longer than the fit for large
+  RAM models with definition variables.
+
+## Engine 0.5.12
+
+* The optimiser no longer leaves the basin from lavaan's start values: a
+  two-group `group.equal` CFA started at lavaan's starts used to end at an
+  improper solution (logLik −2518 instead of −2484).  A step must now earn a
+  tenth of the decrease its quadratic model predicts.  Your start values are
+  always used as given.
+* Multi-group fits read their fit statistics from the wrong columns when the
+  model variables were not the first columns of the data (a crash in the
+  CLI, or a wrong saturated −2lnL); fixed.
+* The plan line of multi-group continuous fits says CPU, where they run.
+* Definition variables that move only means take one Σ per evaluation.
+* Binaries for Linux x86_64 (glibc 2.28 and later), macOS x86_64 and arm64,
+  and Windows x64.
+
 # fastsemR 0.5.11
 
 * `run_fastsem()` honours row weights.  OpenMx `mxData(weight = )` and

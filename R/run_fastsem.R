@@ -57,6 +57,10 @@
 #'
 #' @param check What to do when the self-check fails: `"warn"` (default),
 #'   `"error"` or `"off"`.  Defaults to `getOption("fastsemR.check", "warn")`.
+#'   For OpenMx models `"off"` also skips OpenMx's own evaluation at the
+#'   estimates (the source of the check), so `output` carries the engine's
+#'   -2lnL; use it when that single evaluation is slow (large RAM models with
+#'   definition variables).
 #' @param engine Deprecated and ignored.
 #'
 #' @return An object of the same class as `model`, fitted by fastsem.
@@ -168,7 +172,32 @@ run_fastsem <- function(model, control = list(),
   fs
 }
 
+# An improper solution -- a free variance estimated below zero -- is a warning
+# whatever `check` says (lavaan warns the same way): it may be a genuine
+# Heywood case, or the optimiser may have stopped in an improper basin from
+# poor starts.  Either way the user should see it, not a silently "converged"
+# fit.
+.warn_negative_variances <- function(pt, est) {
+  v <- pt[pt$free & pt$mat == "S" & pt$row == pt$col, , drop = FALSE]
+  if (!nrow(v)) return(invisible())
+  val <- est[v$plabel]
+  neg <- !is.na(val) & val < 0
+  if (!any(neg)) return(invisible())
+  v <- v[neg, , drop = FALSE]
+  latent <- unique(unlist(attr(pt, "latent")))
+  what <- sprintf("%s%s = %.4g%s", ifelse(v$row %in% latent, "latent ", ""),
+                  v$row, val[neg],
+                  if (length(unique(pt$group)) > 1L) sprintf(" (group %d)", v$group) else "")
+  warning("run_fastsem(): negative variance estimate(s): ",
+          paste(unique(what), collapse = ", "),
+          ". The solution is improper: a Heywood case, or the optimiser ",
+          "stopped in an improper region (check the start values or the model).",
+          call. = FALSE)
+  invisible()
+}
+
 .self_check <- function(check, what, pkg_m2ll, fs, pt, tol = NULL) {
+  .warn_negative_variances(pt, fs$fs_est)        # whatever `check` says
   if (check == "off") return(invisible())
   ordinal <- any(pt$mat == "T")
   tol <- tol %||% (if (ordinal) 0.5 else 1e-3 + 1e-8 * abs(fs$neg2logL))
@@ -229,10 +258,19 @@ run_fastsem <- function(model, control = list(),
     model <- OpenMx::mxModel(model,
                OpenMx::mxFitFunctionMultigroup(names(model@submodels)))
 
-  # Let OpenMx evaluate its own model at the fastsem solution: fit, algebras
-  # and expected moments come out exactly as after mxRun().
-  model <- OpenMx::mxRun(model, useOptimizer = FALSE, silent = TRUE,
-                         suppressWarnings = TRUE)
+  if (check == "off") {
+    # No self-check wanted: skip OpenMx's own evaluation, which for large RAM
+    # models with definition variables can take far longer than the fit (it
+    # rebuilds (I - A)^-1 per row).  The output carries the engine's fit;
+    # algebras and expected moments stay available via mxEval(compute = TRUE)
+    # and mxGetExpected().
+    model <- .mx_output_from_fastsem(model, fs)
+  } else {
+    # Let OpenMx evaluate its own model at the fastsem solution: fit, algebras
+    # and expected moments come out exactly as after mxRun().
+    model <- OpenMx::mxRun(model, useOptimizer = FALSE, silent = TRUE,
+                           suppressWarnings = TRUE)
+  }
 
   pn <- names(OpenMx::omxGetParameters(model))
   V  <- .mx_param_vcov(pn, pt, fs)
@@ -247,6 +285,22 @@ run_fastsem <- function(model, control = list(),
   # An optimiser stopped at its iteration limit: OpenMx's own code for that.
   if (.iter_limit_warn(fs)) model@output$status$code <- 4L
   .self_check(check, "OpenMx", model@output$fit, fs, pt)
+  model
+}
+
+# The output mxRun(useOptimizer = FALSE) would leave, from the engine's
+# result alone: estimates, -2lnL and a converged status.
+.mx_output_from_fastsem <- function(model, fs) {
+  est <- OpenMx::omxGetParameters(model)
+  m2ll <- fs$neg2logL
+  model@output <- list(estimate = est, fit = m2ll, minimum = m2ll,
+                       Minus2LogLikelihood = m2ll, fitUnits = "-2lnL",
+                       status = list(code = 0L, status = 0L),
+                       iterations = 0L, evaluations = 0L,
+                       timestamp = Sys.time(), wallTime = 0,
+                       mxVersion = utils::packageVersion("OpenMx"))
+  model@.wasRun <- TRUE
+  model@.modifiedSinceRun <- FALSE
   model
 }
 

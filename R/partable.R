@@ -396,13 +396,13 @@
 .ptab_validate <- function(pt) {
   where <- function(i) sprintf("%s[%s, %s] (group %d)", pt$mat[i], pt$row[i],
                                pt$col[i], pt$group[i])
-  bad <- which(!is.na(pt$defvar) & pt$mat != "A")
+  bad <- which(!is.na(pt$defvar) & !(pt$mat %in% c("A", "M")))
   if (length(bad))
     stop("run_fastsem(): definition variable '", pt$defvar[bad[1]], "' on ",
-         where(bad[1]), "; fastsem supports definition variables on paths and ",
-         "loadings (A) only.", call. = FALSE)
+         where(bad[1]), "; fastsem supports definition variables on paths, ",
+         "loadings (A) and means (M) only.", call. = FALSE)
   latent_all <- unique(unlist(attr(pt, "latent")))
-  bad <- which(!is.na(pt$defvar) & !(pt$col %in% latent_all))
+  bad <- which(!is.na(pt$defvar) & pt$mat == "A" & !(pt$col %in% latent_all))
   if (length(bad))
     stop("run_fastsem(): definition variable '", pt$defvar[bad[1]], "' on the ",
          "path ", pt$col[bad[1]], " -> ", pt$row[bad[1]], "; fastsem supports ",

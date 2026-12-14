@@ -227,6 +227,14 @@ fastsem_fit <- function(syntax, data, col_names = NULL, control = list()) {
   nf <- length(res$freeNames)
   if (nf > 0 && length(res$vcov) == nf * nf)
     res$vcov <- matrix(res$vcov, nf, nf, byrow = TRUE, dimnames = list(res$freeNames, res$freeNames))
+  # An improper solution is reported, never passed silently (run_fastsem()
+  # warns the same way): a Heywood case, or a fit stopped in an improper region.
+  if (length(res$negativeVariances))
+    warning("fastsem_fit(): negative variance estimate(s): ",
+            paste(res$negativeVariances, collapse = ", "),
+            ". The solution is improper: a Heywood case, or the optimiser ",
+            "stopped in an improper region (check the start values or the model).",
+            call. = FALSE)
   res
 }
 
