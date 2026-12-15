@@ -85,6 +85,9 @@ Beyond standard lavaan, fastsem supports:
 \item \strong{Parameter labels} — \code{b1*var}: assign the label \code{b1} to the path.
 \item \strong{Equality constraints} — two params with the same label are equated,
 or \code{b1 == b2} on a standalone line.
+\item \strong{Constraints on expressions} — \code{b == 2*a}, \code{a*b == 0.5}, \code{a > b}, on a
+standalone line (ML, FIML and ordinal FIML).  They are fitted by SLSQP;
+standard errors and \code{df} account for them.
 \item \strong{Bounds} — \code{b1 > 0.5} / \code{b1 < 2.0}.
 \item \strong{Starting values} — \code{start(0.8)*var}.
 \item \strong{Derived parameters} — \code{indirect := a * b} (delta-method SE).
@@ -111,6 +114,8 @@ Lines of the form \code{key: value} set model-wide options:
 \item \code{vartype: log | direct} — variance parameterisation.  \code{log} (default)
 keeps variances positive; \code{direct} estimates them unconstrained, so they
 can go negative (as OpenMx's direct-symmetric parameterisation).
+\item \code{optimiser: bfgs-tr | slsqp} — \code{bfgs-tr} (default) is faster; models with
+constraints on expressions always use \code{slsqp}.
 \item \code{warmstart: on | off} — the polychoric/DWLS warm start (default on); turn
 off for sparse or contingent ordinal cells.
 \item \verb{y ~*~ y} — unit-liability (delta) scaling of observed \code{y}: the implied

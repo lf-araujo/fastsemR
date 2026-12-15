@@ -1,3 +1,24 @@
+# fastsemR 0.5.13
+
+* `fastsem_fit()` takes constraints on expressions: `b == 2*a`, `a*b == 0.5`,
+  `a > b` on a line of their own (ML, FIML and ordinal FIML, one or several
+  groups).  Standard errors and `df` account for them; the fits match lavaan.
+  `==` lines of this kind used to be ignored and `a > b` crashed.
+* `run_fastsem()` still translates only `label == label` and bounds; other
+  constraints stop with an error that points to `fastsem_fit()`.
+
+## Engine 0.5.13
+
+* Constraints are fitted by SLSQP, translated from NLopt's C code (Dieter
+  Kraft; BSD 3-clause, see `inst/LICENSE-SLSQP.txt`).  `optimiser: slsqp` uses it for any model;
+  BFGS-TR stays the default, as it is faster and as robust to bad starts.
+* State-space, algebra, count, DWLS and cluster-robust models stop with an error
+  on such a constraint, and so does an unknown name in a constraint.
+* In `:=` lines `-a^2` now means -(a^2), as in R; it used to be (-a)^2.
+* Censoring indicators (ICU) with definition variables: fixed.
+* Binaries for Linux x86_64 (glibc 2.28 and later), macOS x86_64 and arm64,
+  and Windows x64.
+
 # fastsemR 0.5.12
 
 * `fastsem_ctssm()` fits continuous-time state-space models (Kalman filter,

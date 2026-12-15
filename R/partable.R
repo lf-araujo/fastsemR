@@ -252,8 +252,9 @@
         !(grepl("^[A-Za-z_][A-Za-z0-9_.]*$", rhs) ||
           !is.na(suppressWarnings(as.numeric(rhs)))))
       stop("run_fastsem(): mxConstraint '", cn@name, "' (", lhs, " ", op, " ",
-           rhs, ") is not a relation between parameter labels; fastsem ",
-           "supports only label == label, label < value and label > value.",
+           rhs, ") is not a relation between parameter labels; run_fastsem() ",
+           "translates only label == label, label < value and label > value. ",
+           "fastsem_fit() takes constraints on expressions in its syntax.",
            call. = FALSE)
     data.frame(lhs = lhs, op = op, rhs = rhs, stringsAsFactors = FALSE)
   }))
@@ -325,7 +326,8 @@
     hit <- which(P$label == x | P$plabel == x)
     if (!length(hit))
       stop("run_fastsem(): lavaan equality constraint on '", x, "' is not ",
-           "between parameters; fastsem supports label == label only.",
+           "between parameters; run_fastsem() translates label == label only. ",
+           "fastsem_fit() takes constraints on expressions in its syntax.",
            call. = FALSE)
     i <- which(pt$lav_id %in% P$id[hit])
     if (length(i)) pt$key[i[1]] else x

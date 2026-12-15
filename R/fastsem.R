@@ -70,6 +70,9 @@
 #' * **Parameter labels** — `b1*var`: assign the label `b1` to the path.
 #' * **Equality constraints** — two params with the same label are equated,
 #'   or `b1 == b2` on a standalone line.
+#' * **Constraints on expressions** — `b == 2*a`, `a*b == 0.5`, `a > b`, on a
+#'   standalone line (ML, FIML and ordinal FIML).  They are fitted by SLSQP;
+#'   standard errors and `df` account for them.
 #' * **Bounds** — `b1 > 0.5` / `b1 < 2.0`.
 #' * **Starting values** — `start(0.8)*var`.
 #' * **Derived parameters** — `indirect := a * b` (delta-method SE).
@@ -92,6 +95,8 @@
 #' * `vartype: log | direct` — variance parameterisation.  `log` (default)
 #'   keeps variances positive; `direct` estimates them unconstrained, so they
 #'   can go negative (as OpenMx's direct-symmetric parameterisation).
+#' * `optimiser: bfgs-tr | slsqp` — `bfgs-tr` (default) is faster; models with
+#'   constraints on expressions always use `slsqp`.
 #' * `warmstart: on | off` — the polychoric/DWLS warm start (default on); turn
 #'   off for sparse or contingent ordinal cells.
 #' * `y ~*~ y` — unit-liability (delta) scaling of observed `y`: the implied
