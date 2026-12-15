@@ -1,5 +1,8 @@
 ## zzz.R — package hooks and binary lifecycle management
 
+#' @importFrom stats setNames
+NULL
+
 .fastsem_env <- new.env(parent = emptyenv())
 .fastsem_env$loaded     <- FALSE
 .fastsem_env$lib_path   <- NULL

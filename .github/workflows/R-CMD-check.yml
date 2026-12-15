@@ -65,14 +65,6 @@ jobs:
             exit 1
           }
 
-      # Install OpenMx from its own repo (not on CRAN)
-      - name: Install OpenMx
-        shell: Rscript {0}
-        run: |
-          if (!requireNamespace("OpenMx", quietly = TRUE)) {
-            source("https://vsp.uoregon.edu/svn/OpenMx/trunk/inst/tools/install.OpenMx.R")
-          }
-
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::rcmdcheck

@@ -11,3 +11,5 @@
 ^codecov\.yml$
 ^doc$
 ^Meta$
+^\.claude$
+^CONTRIBUTING\.md$

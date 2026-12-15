@@ -93,6 +93,11 @@ reference:
   contents:
   - run_fastsem
 
+- title: "State-space models"
+  desc: "Continuous-time state-space models (Kalman filter)."
+  contents:
+  - fastsem_ctssm
+
 - title: "Deprecated"
   contents:
   - run_fastsem_ram

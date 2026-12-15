@@ -19,12 +19,10 @@ jobs:
         with:
           use-public-rspm: true
 
-      - name: Install OpenMx
-        shell: Rscript {0}
-        run: |
-          if (!requireNamespace("OpenMx", quietly = TRUE)) {
-            source("https://vsp.uoregon.edu/svn/OpenMx/trunk/inst/tools/install.OpenMx.R")
-          }
+      # The engine needs an OpenCL loader and a platform, even on the CPU
+      # (see R-CMD-check.yml).
+      - name: Install OpenCL ICD loader
+        run: sudo apt-get update && sudo apt-get install -y ocl-icd-opencl-dev pocl-opencl-icd
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
@@ -46,7 +44,7 @@ jobs:
 
       - uses: codecov/codecov-action@v4
         with:
-          fail_ci_if_error: ${{ github.event_name != 'pull_request' }}
+          fail_ci_if_error: false   # no CODECOV_TOKEN secret is set
           file: ./cobertura.xml
           plugin: noop
           disable_search: true
